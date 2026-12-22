@@ -29,6 +29,17 @@
   ],
   "author": "pablobp10",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pablobp10/opencode-fallback-planner.git"
+  },
+  "homepage": "https://github.com/pablobp10/opencode-fallback-planner#readme",
+  "bugs": {
+    "url": "https://github.com/pablobp10/opencode-fallback-planner/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@opencode/plugin": "2.4.3"
   },
