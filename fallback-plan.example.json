@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-12-22T00:00:00.000Z",
+  "order": "priority",
+  "entries": [
+    {
+      "providerID": "groq",
+      "modelID": "qwen/qwen3.8-27b",
+      "id": "groq/qwen/qwen3.8-27b",
+      "rank": 1,
+      "score": 152,
+      "reason": "prioridad #1 · contexto 131072 · coste 1"
+    },
+    {
+      "providerID": "local",
+      "modelID": "Huihui-Qwen3.5-2B-abliterated.Q4_K_M",
+      "id": "local/Huihui-Qwen3.5-2B-abliterated.Q4_K_M",
+      "rank": 2,
+      "score": 148,
+      "reason": "prioridad #4 · contexto 246784 · coste 0"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "local/vision-small",
+      "reason": "sin capacidad tools"
+    }
+  ]
+}

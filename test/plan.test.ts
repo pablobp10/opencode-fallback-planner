@@ -1,0 +1,60 @@
+import { describe, expect, test } from "bun:test"
+import { matchGlob, orderModels, priorityRank } from "../src/order"
+import { buildPlan } from "../src/plan"
+import { normalizeOptions } from "../src/options"
+import type { ModelInfo } from "../src/types"
+
+const models: ModelInfo[] = [
+	{ providerID: "groq", modelID: "qwen", id: "groq/qwen", context: 131_072, cost: 1, tools: true },
+	{ providerID: "google", modelID: "gemini", id: "google/gemini", context: 1_048_576, cost: 3, tools: true },
+	{ providerID: "local", modelID: "small", id: "local/small", context: 32_768, cost: 0, tools: true },
+	{ providerID: "local", modelID: "vision", id: "local/vision", context: 8_192, tools: false, input: ["text", "image"] },
+]
+
+describe("glob", () => {
+	test("casa por prefijo y comodín", () => {
+		expect(matchGlob("groq/qwen", "groq/*")).toBe(true)
+		expect(matchGlob("google/gemini", "groq/*")).toBe(false)
+		expect(matchGlob("cualquiera", "*")).toBe(true)
+	})
+
+	test("respeta la posición en la lista de prioridad", () => {
+		expect(priorityRank("google/gemini", ["groq/*", "google/*"])).toBe(1)
+		expect(priorityRank("local/small", ["groq/*"])).toBe(Number.MAX_SAFE_INTEGER)
+	})
+})
+
+describe("order", () => {
+	test("prioridad y luego contexto", () => {
+		const options = normalizeOptions({ order: "priority", priority: ["local/*", "groq/*"] })
+		const ordered = orderModels(models, options)
+		expect(ordered[0].id).toBe("local/small")
+		expect(ordered[1].id).toBe("local/vision")
+	})
+
+	test("más barato primero", () => {
+		const options = normalizeOptions({ order: "cheapest" })
+		expect(orderModels(models, options)[0].id).toBe("local/small")
+	})
+})
+
+describe("plan", () => {
+	test("excluye sin tools y limita", () => {
+		const options = normalizeOptions({ max_models: 2, require_capabilities: ["tools"] })
+		const plan = buildPlan(models, options)
+		expect(plan.entries).toHaveLength(2)
+		expect(plan.excluded.map((item) => item.id)).toContain("local/vision")
+	})
+
+	test("filtra por contexto mínimo", () => {
+		const options = normalizeOptions({ min_context: 100_000 })
+		const plan = buildPlan(models, options)
+		expect(plan.entries.every((entry) => (entry.context ?? 0) >= 100_000)).toBe(true)
+	})
+
+	test("aplica exclude", () => {
+		const options = normalizeOptions({ exclude: ["groq/*"] })
+		const plan = buildPlan(models, options)
+		expect(plan.entries.some((entry) => entry.id.startsWith("groq/"))).toBe(false)
+	})
+})

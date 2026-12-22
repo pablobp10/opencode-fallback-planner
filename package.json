@@ -1,0 +1,40 @@
+{
+  "name": "@pablobp10/opencode-fallback-planner",
+  "version": "0.1.0",
+  "description": "Read-only catalog planner that produces an ordered OpenCode fallback chain.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/"
+  ],
+  "scripts": {
+    "build": "bun run build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "keywords": [
+    "opencode",
+    "plugin",
+    "fallback",
+    "model",
+    "planner",
+    "catalog"
+  ],
+  "author": "pablobp10",
+  "license": "MIT",
+  "dependencies": {
+    "@opencode/plugin": "2.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "bun-types": "1.3.6",
+    "typescript": "^5.7.3"
+  }
+}
