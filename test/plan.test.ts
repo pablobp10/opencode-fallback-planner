@@ -37,6 +37,19 @@ describe("order", () => {
 		expect(orderModels(models, options)[0].id).toBe("local/small")
 	})
 
+	test("agrupa por proveedor según provider_priority", () => {
+		const options = normalizeOptions({
+			order: "provider",
+			provider_priority: ["local", "groq"],
+		})
+		expect(orderModels(models, options).map((m) => m.providerID)).toEqual([
+			"local",
+			"local",
+			"groq",
+			"google",
+		])
+	})
+
 	test("orden manual explícito", () => {
 		const options = normalizeOptions({
 			order: "manual",

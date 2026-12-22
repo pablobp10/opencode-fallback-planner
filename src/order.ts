@@ -114,6 +114,33 @@ export function orderModels(models: ModelInfo[], options: PlannerOptions, health
 		case "score":
 			sorted.sort((a, b) => scoreModel(b, options, health) - scoreModel(a, options, health))
 			break
+		case "provider": {
+			const providerRank = (model: ModelInfo) => {
+				const index = (options.provider_priority ?? []).findIndex(
+					(pattern) => matchGlob(model.providerID, pattern) || matchGlob(model.id, pattern),
+				)
+				return index === -1 ? Number.MAX_SAFE_INTEGER : index
+			}
+			const inner = options.within_provider ?? "priority"
+			const compareInner = (a: ModelInfo, b: ModelInfo) => {
+				switch (inner) {
+					case "cheapest":
+						return compareNumber(a.cost, b.cost) || compareNumber(b.context, a.context)
+					case "context":
+						return compareNumber(b.context, a.context)
+					case "health":
+						return (health[b.id] ?? 0) - (health[a.id] ?? 0)
+					case "priority":
+					default:
+						return (
+							priorityRank(a.id, options.priority) - priorityRank(b.id, options.priority) ||
+							compareNumber(b.context, a.context)
+						)
+				}
+			}
+			sorted.sort((a, b) => providerRank(a) - providerRank(b) || compareInner(a, b))
+			break
+		}
 		case "manual": {
 			const manual = options.manual_order ?? []
 			if (manual.length > 0) {

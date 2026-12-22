@@ -1,5 +1,15 @@
 /** Modo de ordenación de la cadena de fallback. */
-export type OrderMode = "priority" | "cheapest" | "context" | "health" | "score" | "manual"
+export type OrderMode =
+	| "priority"
+	| "cheapest"
+	| "context"
+	| "health"
+	| "score"
+	| "provider"
+	| "manual"
+
+/** Orden dentro de cada proveedor cuando `order: "provider"`. */
+export type WithinProviderOrder = "priority" | "cheapest" | "context" | "health"
 
 /** Pesos del modo `score`. */
 export interface ScoreWeights {
@@ -22,6 +32,10 @@ export interface PlannerOptions {
 	exclude?: string[]
 	/** Orden explícito para `order: "manual"`: patrones glob o ids exactos. */
 	manual_order?: string[]
+	/** Orden de proveedores para `order: "provider"` (`["opencode/*", "*"]`). */
+	provider_priority?: string[]
+	/** Criterio dentro de cada proveedor en `order: "provider"`. */
+	within_provider?: WithinProviderOrder
 	/** Pesos del modo `score`. */
 	score_weights?: ScoreWeights
 	/** Capacidades exigidas: `tools`, `image`, `pdf`, `audio`... */

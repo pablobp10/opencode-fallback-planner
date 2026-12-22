@@ -34,11 +34,13 @@ Nunca escribe configuración de proveedores, nunca reintenta peticiones y nunca 
 | Opción | Tipo | Defecto | Descripción |
 |---|---|---|---|
 | `enabled` | boolean | `true` | Desactiva todo el plugin |
-| `order` | `priority \| cheapest \| context \| health \| score \| manual` | `priority` | Política de orden |
+| `order` | `priority \| cheapest \| context \| health \| score \| provider \| manual` | `priority` | Política de orden |
 | `priority` | string[] | `[]` | Patrones glob, gana el primero |
 | `exclude` | string[] | `[]` | Patrones glob a descartar |
 | `manual_order` | string[] | `[]` | Orden explícito para `order: "manual"` (ids o globs) |
 | `score_weights` | object | `{}` | Pesos para `order: "score"`: `priority`, `context`, `health`, `cost` |
+| `provider_priority` | string[] | `[]` | Orden de proveedores para `order: "provider"` (ej. `["opencode", "groq", "*"]`) |
+| `within_provider` | `priority \| cheapest \| context \| health` | `priority` | Orden dentro de cada proveedor |
 | `require_capabilities` | string[] | `["tools"]` | Capacidades exigidas (`tools`, `image`, `pdf`, `audio`) |
 | `min_context` | number | `0` | Contexto mínimo |
 | `max_models` | number | `6` | Longitud de la cadena |

@@ -34,11 +34,13 @@ It never writes provider configuration, never retries requests and never keeps i
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | boolean | `true` | Disable the whole plugin |
-| `order` | `priority \| cheapest \| context \| health \| score \| manual` | `priority` | Ordering policy |
+| `order` | `priority \| cheapest \| context \| health \| score \| provider \| manual` | `priority` | Ordering policy |
 | `priority` | string[] | `[]` | Glob patterns, first match wins |
 | `exclude` | string[] | `[]` | Glob patterns to discard |
 | `manual_order` | string[] | `[]` | Explicit order for `order: "manual"` (ids or globs) |
 | `score_weights` | object | `{}` | Weights for `order: "score"`: `priority`, `context`, `health`, `cost` |
+| `provider_priority` | string[] | `[]` | Provider order for `order: "provider"` (e.g. `["opencode", "groq", "*"]`) |
+| `within_provider` | `priority \| cheapest \| context \| health` | `priority` | Order inside each provider |
 | `require_capabilities` | string[] | `["tools"]` | Required capabilities (`tools`, `image`, `pdf`, `audio`) |
 | `min_context` | number | `0` | Minimum context window |
 | `max_models` | number | `6` | Chain length |
