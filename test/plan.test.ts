@@ -36,6 +36,31 @@ describe("order", () => {
 		const options = normalizeOptions({ order: "cheapest" })
 		expect(orderModels(models, options)[0].id).toBe("local/small")
 	})
+
+	test("orden manual explícito", () => {
+		const options = normalizeOptions({
+			order: "manual",
+			manual_order: ["google/*", "local/small"],
+		})
+		expect(orderModels(models, options).map((m) => m.id).slice(0, 2)).toEqual([
+			"google/gemini",
+			"local/small",
+		])
+	})
+
+	test("modo score con pesos", () => {
+		const byContext = normalizeOptions({
+			order: "score",
+			score_weights: { priority: 0, context: 10, health: 0, cost: 0 },
+		})
+		expect(orderModels(models, byContext)[0].id).toBe("google/gemini")
+
+		const byCost = normalizeOptions({
+			order: "score",
+			score_weights: { priority: 0, context: 0, health: 0, cost: 10 },
+		})
+		expect(orderModels(models, byCost)[0].id).toBe("local/small")
+	})
 })
 
 describe("plan", () => {

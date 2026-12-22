@@ -36,9 +36,11 @@ No instalar: `@knopkem/opencode-free`, un segundo motor de fallback, un segundo 
 {
   "enabled": true,
   "sources": ["runtime", "config-discovery"],
-  "order": "priority",            // priority | cheapest | context | health | manual
+  "order": "priority",            // priority | cheapest | context | health | score | manual
   "priority": ["groq/*", "google/*", "openrouter/*", "local/*"],
   "exclude": ["*/embedding-*"],
+  "manual_order": [],             // solo para order: "manual"
+  "score_weights": { "priority": 1, "context": 1, "health": 1, "cost": 1 },
   "require_capabilities": ["tools"],
   "min_context": 32000,
   "max_models": 6,

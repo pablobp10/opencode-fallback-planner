@@ -1,4 +1,4 @@
-import type { ExcludedModel, HealthMap, ModelInfo, PlannerOptions } from "./types"
+import type { ExcludedModel, HealthMap, ModelInfo, PlannerOptions, ScoreWeights } from "./types"
 
 /** Glob simple: `*` y `?`, insensible a mayúsculas. */
 export function matchGlob(id: string, pattern: string): boolean {
@@ -58,6 +58,30 @@ export function filterModels(
 	return { kept, excluded }
 }
 
+export const DEFAULT_SCORE_WEIGHTS: Required<ScoreWeights> = {
+	priority: 1,
+	context: 1,
+	health: 1,
+	cost: 1,
+}
+
+/** Puntuación explicable. Se usa para ordenar en modo `score` y para mostrar. */
+export function scoreModel(model: ModelInfo, options: PlannerOptions, health: HealthMap = {}): number {
+	const weights = { ...DEFAULT_SCORE_WEIGHTS, ...(options.score_weights ?? {}) }
+	const rank = priorityRank(model.id, options.priority)
+	const priorityScore = rank === Number.MAX_SAFE_INTEGER ? 0 : Math.max(0, 100 - rank * 10)
+	const contextScore = Math.min(40, Math.round((model.context ?? 0) / 50_000))
+	const healthScore = Math.round((health[model.id] ?? 0.5) * 20)
+	const costScore = model.cost === undefined ? 0 : Math.max(0, 10 - Math.round(model.cost))
+
+	return Math.round(
+		priorityScore * weights.priority +
+			contextScore * weights.context +
+			healthScore * weights.health +
+			costScore * weights.cost,
+	)
+}
+
 function compareNumber(a: number | undefined, b: number | undefined): number {
 	if (a === undefined && b === undefined) return 0
 	if (a === undefined) return 1
@@ -87,7 +111,20 @@ export function orderModels(models: ModelInfo[], options: PlannerOptions, health
 		case "health":
 			sorted.sort((a, b) => (health[b.id] ?? 0) - (health[a.id] ?? 0))
 			break
-		case "manual":
+		case "score":
+			sorted.sort((a, b) => scoreModel(b, options, health) - scoreModel(a, options, health))
+			break
+		case "manual": {
+			const manual = options.manual_order ?? []
+			if (manual.length > 0) {
+				const rank = (id: string) => {
+					const index = manual.findIndex((pattern) => matchGlob(id, pattern))
+					return index === -1 ? Number.MAX_SAFE_INTEGER : index
+				}
+				sorted.sort((a, b) => rank(a.id) - rank(b.id))
+			}
+			break
+		}
 		default:
 			break
 	}

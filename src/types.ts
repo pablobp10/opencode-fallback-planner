@@ -1,5 +1,13 @@
 /** Modo de ordenación de la cadena de fallback. */
-export type OrderMode = "priority" | "cheapest" | "context" | "health" | "manual"
+export type OrderMode = "priority" | "cheapest" | "context" | "health" | "score" | "manual"
+
+/** Pesos del modo `score`. */
+export interface ScoreWeights {
+	priority?: number
+	context?: number
+	health?: number
+	cost?: number
+}
 
 /** Origen del catálogo de modelos. */
 export type CatalogSource = "runtime" | "manifest"
@@ -12,6 +20,10 @@ export interface PlannerOptions {
 	priority?: string[]
 	/** Patrones glob que se descartan. */
 	exclude?: string[]
+	/** Orden explícito para `order: "manual"`: patrones glob o ids exactos. */
+	manual_order?: string[]
+	/** Pesos del modo `score`. */
+	score_weights?: ScoreWeights
 	/** Capacidades exigidas: `tools`, `image`, `pdf`, `audio`... */
 	require_capabilities?: string[]
 	/** Contexto mínimo en tokens. */

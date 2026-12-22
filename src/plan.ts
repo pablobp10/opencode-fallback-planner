@@ -1,14 +1,5 @@
-import { filterModels, orderModels, priorityRank } from "./order"
+import { filterModels, orderModels, priorityRank, scoreModel } from "./order"
 import type { FallbackPlan, HealthMap, ModelInfo, PlanEntry, PlannerOptions } from "./types"
-
-function score(model: ModelInfo, options: PlannerOptions, health: HealthMap): number {
-	const priority = priorityRank(model.id, options.priority)
-	const priorityScore = priority === Number.MAX_SAFE_INTEGER ? 0 : Math.max(0, 100 - priority * 10)
-	const contextScore = Math.min(40, Math.round((model.context ?? 0) / 50_000))
-	const healthScore = Math.round((health[model.id] ?? 0.5) * 20)
-	const costScore = model.cost === undefined ? 0 : Math.max(0, 10 - Math.round(model.cost))
-	return priorityScore + contextScore + healthScore + costScore
-}
 
 function reasonFor(model: ModelInfo, options: PlannerOptions, health: HealthMap): string {
 	const reasons: string[] = []
@@ -34,7 +25,7 @@ export function buildPlan(
 	const entries: PlanEntry[] = ordered.map((model, index) => ({
 		...model,
 		rank: index + 1,
-		score: score(model, options, health),
+		score: scoreModel(model, options, health),
 		reason: reasonFor(model, options, health),
 	}))
 
