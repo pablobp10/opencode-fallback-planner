@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { normalizeProvider } from "../src/catalog"
 import { matchGlob, orderModels, priorityRank } from "../src/order"
 import { buildPlan } from "../src/plan"
 import { normalizeOptions } from "../src/options"
@@ -73,6 +74,18 @@ describe("order", () => {
 			score_weights: { priority: 0, context: 0, health: 0, cost: 10 },
 		})
 		expect(orderModels(models, byCost)[0].id).toBe("local/small")
+	})
+})
+
+describe("catalog", () => {
+	test("usa la clave como id si el modelo no lo repite", () => {
+		const models = normalizeProvider({
+			id: "local",
+			models: { "modelo-a": { name: "A", limit: { context: 8000 } } },
+		})
+		expect(models).toHaveLength(1)
+		expect(models[0].id).toBe("local/modelo-a")
+		expect(models[0].context).toBe(8000)
 	})
 })
 

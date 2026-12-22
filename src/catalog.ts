@@ -12,9 +12,13 @@ function asRecord(value: unknown): AnyRecord {
 }
 
 /** Normaliza un modelo del runtime o de un manifiesto. Devuelve `undefined` si no tiene id. */
-export function normalizeModel(providerID: string, raw: unknown): ModelInfo | undefined {
+export function normalizeModel(
+	providerID: string,
+	raw: unknown,
+	fallbackID?: string,
+): ModelInfo | undefined {
 	const model = asRecord(raw)
-	const modelID = String(model.id ?? model.modelID ?? model.modelId ?? "")
+	const modelID = String(model.id ?? model.modelID ?? model.modelId ?? fallbackID ?? "")
 	if (!providerID || !modelID) return undefined
 
 	const limit = asRecord(model.limit)
@@ -41,17 +45,22 @@ export function normalizeProvider(raw: unknown): ModelInfo[] {
 	if (!providerID) return []
 
 	const models = provider.models
-	const list: unknown[] =
+	// En los manifiestos `models` suele ser un objeto { id: definicion } y la
+	// definición no repite el id: se usa la clave como fallback.
+	const list: Array<{ raw: unknown; id?: string }> =
 		models instanceof Map
-			? [...models.values()]
+			? [...models.entries()].map(([key, value]) => ({
+					raw: value,
+					id: typeof key === "string" ? key : undefined,
+				}))
 			: Array.isArray(models)
-				? models
+				? models.map((raw) => ({ raw }))
 				: models && typeof models === "object"
-					? Object.values(models)
+					? Object.entries(models).map(([id, raw]) => ({ raw, id }))
 					: []
 
 	return list
-		.map((model) => normalizeModel(providerID, model))
+		.map(({ raw, id }) => normalizeModel(providerID, raw, id))
 		.filter((model): model is ModelInfo => Boolean(model))
 }
 
