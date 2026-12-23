@@ -11,24 +11,33 @@ function asRecord(value: unknown): AnyRecord {
 	return value && typeof value === "object" ? (value as AnyRecord) : {}
 }
 
-/** Normaliza un modelo del runtime o de un manifiesto. Devuelve `undefined` si no tiene id. */
+/** Normaliza un modelo del runtime V2 o de un manifiesto. Devuelve `undefined` si no es usable. */
 export function normalizeModel(
 	providerID: string,
 	raw: unknown,
 	fallbackID?: string,
 ): ModelInfo | undefined {
 	const model = asRecord(raw)
+	const resolvedProviderID = String(providerID || model.providerID || model.providerId || "")
 	const modelID = String(model.id ?? model.modelID ?? model.modelId ?? fallbackID ?? "")
-	if (!providerID || !modelID) return undefined
+	if (!resolvedProviderID || !modelID) return undefined
+
+	if (model.enabled === false) return undefined
+	if (model.status === "deprecated") return undefined
+	if (typeof model.type === "string" && model.type.length > 0 && model.type !== "chat") {
+		return undefined
+	}
 
 	const limit = asRecord(model.limit)
-	const cost = asRecord(model.cost)
+	// En OpenCode V2 `Model.Info.cost` es un array de tramos; en manifiestos suele ser un objeto.
+	const costEntry = Array.isArray(model.cost) ? model.cost[0] : model.cost
+	const cost = asRecord(costEntry)
 	const caps = asRecord(model.capabilities)
 
 	return {
-		providerID,
+		providerID: resolvedProviderID,
 		modelID,
-		id: `${providerID}/${modelID}`,
+		id: `${resolvedProviderID}/${modelID}`,
 		name: typeof model.name === "string" ? model.name : undefined,
 		context: asNumber(limit.context ?? model.context),
 		output: asNumber(limit.output ?? model.maxOutputTokens),
@@ -38,15 +47,20 @@ export function normalizeModel(
 	}
 }
 
-/** Normaliza un proveedor: `models` puede ser Map, array u objeto. */
+/**
+ * Normaliza un proveedor.
+ * Soporta tanto el `ProviderRecord` de OpenCode V2 (`{ provider: { id }, models: Map }`)
+ * como el formato plano de manifiestos (`{ id, models: object | array | Map }`).
+ */
 export function normalizeProvider(raw: unknown): ModelInfo[] {
-	const provider = asRecord(raw)
-	const providerID = String(provider.id ?? provider.providerID ?? provider.providerId ?? "")
+	const record = asRecord(raw)
+	const info = asRecord(record.provider)
+	const providerID = String(
+		info.id ?? record.id ?? record.providerID ?? record.providerId ?? "",
+	)
 	if (!providerID) return []
 
-	const models = provider.models
-	// En los manifiestos `models` suele ser un objeto { id: definicion } y la
-	// definición no repite el id: se usa la clave como fallback.
+	const models = record.models
 	const list: Array<{ raw: unknown; id?: string }> =
 		models instanceof Map
 			? [...models.entries()].map(([key, value]) => ({
@@ -54,13 +68,13 @@ export function normalizeProvider(raw: unknown): ModelInfo[] {
 					id: typeof key === "string" ? key : undefined,
 				}))
 			: Array.isArray(models)
-				? models.map((raw) => ({ raw }))
+				? models.map((item) => ({ raw: item }))
 				: models && typeof models === "object"
-					? Object.entries(models).map(([id, raw]) => ({ raw, id }))
+					? Object.entries(models).map(([id, item]) => ({ raw: item, id }))
 					: []
 
 	return list
-		.map(({ raw, id }) => normalizeModel(providerID, raw, id))
+		.map(({ raw: item, id }) => normalizeModel(providerID, item, id))
 		.filter((model): model is ModelInfo => Boolean(model))
 }
 
@@ -93,13 +107,33 @@ export function readProviderManifest(file: string): ModelInfo[] {
 }
 
 /**
- * Captura el catálogo registrado en OpenCode.
+ * Captura el catálogo activo registrado en OpenCode.
  *
- * La API V2 expone `ctx.provider.transform(editor)`; dentro del callback,
- * `editor.list()` devuelve los proveedores con sus modelos. El callback puede
- * ejecutarse más de una vez, así que se conserva la última lectura.
+ * En OpenCode V2 se prefiere `ctx.model.list({ types: ["chat"] })` porque devuelve
+ * los modelos activos y resueltos (equivalente a `opencode models`). Si no está
+ * disponible, cae a `ctx.provider.transform(editor => editor.list())`.
  */
 export async function captureCatalog(ctx: any): Promise<ModelInfo[]> {
+	if (typeof ctx?.model?.list === "function") {
+		try {
+			const response = await ctx.model.list({ types: ["chat"] })
+			const list = Array.isArray(response)
+				? response
+				: Array.isArray(response?.data)
+					? response.data
+					: []
+			if (list.length > 0) {
+				return dedupeModels(
+					list
+						.map((raw: unknown) => normalizeModel("", raw))
+						.filter((model: ModelInfo | undefined): model is ModelInfo => Boolean(model)),
+				)
+			}
+		} catch {
+			// Fall back to provider.transform below.
+		}
+	}
+
 	let providers: unknown[] = []
 	try {
 		await ctx?.provider?.transform?.((editor: any) => {

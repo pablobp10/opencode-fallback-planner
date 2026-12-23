@@ -1,6 +1,6 @@
 {
   "name": "@pablobp10/opencode-fallback-planner",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read-only catalog planner that produces an ordered OpenCode fallback chain.",
   "type": "module",
   "main": "dist/index.js",
